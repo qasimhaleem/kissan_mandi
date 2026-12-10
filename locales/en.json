@@ -35,7 +35,7 @@
   "quantity": "Quantity",
   "unit": "Unit",
   "kg": "kg",
-  "maund": "maund (من)",
+  "maund": "Maund",
   "ton": "ton",
   "basePrice": "Base Price (Rs)",
   "minPrice": "Minimum Price per unit",
@@ -67,16 +67,16 @@
   "contactBuyer": "Contact Buyer",
   "congratulations": "Congratulations! Bid Accepted",
   "crops": {
-    "Wheat": "Wheat (گندم)",
-    "Rice": "Rice (چاول)",
-    "Cotton": "Cotton (کپاس)",
-    "Sugarcane": "Sugarcane (کماد / گنا)",
-    "Maize": "Maize (مکئی)",
-    "Potato": "Potato (آلو)",
-    "Onion": "Onion (پیاز)",
-    "Tomato": "Tomato (ٹماٹر)",
-    "Mango": "Mango (آم)",
-    "Citrus": "Citrus (کینو / مالٹا)"
+    "Wheat": "Wheat",
+    "Rice": "Rice",
+    "Cotton": "Cotton",
+    "Sugarcane": "Sugarcane",
+    "Maize": "Maize",
+    "Potato": "Potato",
+    "Onion": "Onion",
+    "Tomato": "Tomato",
+    "Mango": "Mango",
+    "Citrus": "Citrus"
   }
 }
 

@@ -55,6 +55,8 @@ export interface Product {
   status: 'active' | 'paused' | 'sold_out' | 'closed';
   views: number;
   inquiriesCount: number;
+  highestBid?: number;
+  bidsCount?: number;
   farmer: {
     _id: string;
     id?: string;
@@ -65,6 +67,51 @@ export interface Product {
     farmerProfile?: FarmerProfile;
     createdAt?: string;
   };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductBid {
+  _id: string;
+  product: Product | {
+    _id: string;
+    title: string;
+    slug?: string;
+    category: string;
+    price: number;
+    unit: string;
+    quantity: number;
+    minOrder?: number;
+    images?: string[];
+    status?: string;
+    location?: { district: string };
+    highestBid?: number;
+  };
+  farmer: {
+    _id: string;
+    name: string;
+    phone: string;
+    district: string;
+    farmerProfile?: FarmerProfile;
+  };
+  buyer: {
+    _id: string;
+    name: string;
+    phone: string;
+    district: string;
+    email?: string;
+    buyerProfile?: BuyerProfile;
+  };
+  buyerName?: string;
+  buyerPhone?: string;
+  buyerDistrict?: string;
+  bidPricePerUnit: number;
+  quantity: number;
+  totalAmount: number;
+  notes?: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn';
+  farmerNote?: string;
+  respondedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

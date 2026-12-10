@@ -114,6 +114,14 @@ const productSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    highestBid: {
+      type: Number,
+      default: 0,
+    },
+    bidsCount: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,

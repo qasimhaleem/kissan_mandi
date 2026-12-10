@@ -1,47 +1,10 @@
 import type { Metadata } from 'next';
-import localFont from 'next/font/local';
 import './globals.css';
 import { Providers } from './providers';
 import Navbar from '@/components/Navbar';
 import MobileNav from '@/components/MobileNav';
 import Footer from '@/components/Footer';
 import NavigationProgress from '@/components/NavigationProgress';
-
-// Duffel primary English typography: GT America
-const gtAmerica = localFont({
-  src: [
-    {
-      path: '../public/fonts/GT-America-Standard-Regular.woff2',
-      weight: '400',
-      style: 'normal',
-    },
-    {
-      path: '../public/fonts/GT-America-Standard-Medium.woff2',
-      weight: '500',
-      style: 'normal',
-    },
-    {
-      path: '../public/fonts/GT-America-Standard-Bold.woff2',
-      weight: '700',
-      style: 'normal',
-    },
-  ],
-  variable: '--font-gt-america',
-  display: 'swap',
-});
-
-// Duffel mono typography: GT America Mono
-const gtAmericaMono = localFont({
-  src: [
-    {
-      path: '../public/fonts/GT-America-Mono-Regular.woff2',
-      weight: '400',
-      style: 'normal',
-    },
-  ],
-  variable: '--font-mono',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://kissanmandi-tawny.vercel.app'),
@@ -94,11 +57,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      className={`${gtAmerica.variable} ${gtAmericaMono.variable}`}
-    >
-      <body className="min-h-screen bg-km-cream-100 text-km-ink font-sans antialiased flex flex-col pb-16 sm:pb-0">
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,300;1,400&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen bg-km-cream-100 text-km-ink font-sans antialiased flex flex-col pb-16 sm:pb-0 selection:bg-km-green-200 selection:text-km-ink">
         <Providers>
           <NavigationProgress />
           <Navbar />
@@ -110,4 +78,3 @@ export default function RootLayout({
     </html>
   );
 }
-

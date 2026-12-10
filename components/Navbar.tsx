@@ -12,17 +12,14 @@ import {
   Menu,
   X,
   LayoutDashboard,
-  Phone,
   ArrowRight,
-  PlusCircle,
-  List,
-  ArrowDownToLine,
-  ShoppingCart,
   User as UserIcon,
+  Store,
+  Tractor,
 } from 'lucide-react';
 
 export default function Navbar() {
-  const { locale, t } = useLanguage();
+  const { t } = useLanguage();
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -30,137 +27,77 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 16);
+      setIsScrolled(window.scrollY > 18);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const isUrdu = locale === 'ur';
-
   const isFarmerDashboard = pathname?.startsWith('/farmer');
-  const isBuyerDashboard = pathname?.startsWith('/buyer') && !pathname?.startsWith('/buyers');
-  const isAdminDashboard = pathname?.startsWith('/admin');
-  const isDashboardRoute = isFarmerDashboard || isBuyerDashboard || isAdminDashboard;
+  const isBuyerDashboard = pathname?.startsWith('/buyer');
+  const isDashboardRoute = isFarmerDashboard || isBuyerDashboard;
 
-  // Dedicated Dashboard Workspace Header (Duffel-style minimalist console topbar)
+  // Strictly ONLY the 3 public pages shown in the header for first-time visitors
+  const publicNavLinks = [
+    { href: '/', label: 'Home' },
+    { href: '/marketplace', label: 'Marketplace' },
+    { href: '/about', label: 'About & Contact' },
+  ];
+
+  // Clean Minimal Dashboard Header for Farmer Admin & Buyer Workspace
   if (isDashboardRoute) {
-    const dashboardHome = isFarmerDashboard
-      ? '/farmer'
-      : isBuyerDashboard
-      ? '/buyer'
-      : '/admin';
-
-    const dashboardRoleBadge = isFarmerDashboard
-      ? isUrdu
-        ? 'کسان ڈیش بورڈ'
-        : 'Farmer Dashboard'
-      : isBuyerDashboard
-      ? isUrdu
-        ? 'خریدار ڈیش بورڈ'
-        : 'Buyer Dashboard'
-      : isUrdu
-      ? 'ایڈمن ڈیش بورڈ'
-      : 'Admin Dashboard';
-
-    const dashboardTabs = isFarmerDashboard
-      ? [
-          {
-            href: '/farmer',
-            label: isUrdu ? 'میری فصلیں' : 'My Listings',
-            icon: List,
-            exact: true,
-          },
-          {
-            href: '/farmer/post',
-            label: isUrdu ? 'فصل پوسٹ کریں' : 'Post Produce',
-            icon: PlusCircle,
-            exact: false,
-          },
-          {
-            href: '/farmer/bids',
-            label: isUrdu ? 'موصولہ بولیاں' : 'Bids Received',
-            icon: ArrowDownToLine,
-            exact: false,
-          },
-        ]
-      : isBuyerDashboard
-      ? [
-          {
-            href: '/buyer',
-            label: isUrdu ? 'فصلیں اور بولیاں' : 'Browse & Bid',
-            icon: ShoppingCart,
-            exact: true,
-          },
-        ]
-      : [];
+    const roleLabel = isFarmerDashboard ? 'Farmer Studio' : 'Buyer Desk';
+    const RoleIcon = isFarmerDashboard ? Tractor : Store;
 
     return (
-      <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-neutral-200/80 shadow-sm">
+      <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-xl border-b border-km-green-200/80 shadow-km-sm transition-all duration-300">
         <div className="km-container h-16 flex items-center justify-between gap-4">
-          {/* Dashboard Brand & Workspace Badge */}
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4">
             <Link
-              href={dashboardHome}
+              href="/"
               className="flex items-center gap-2.5 flex-shrink-0 group"
+              aria-label="KissanMandi Home"
             >
               <Image
                 src="/logo-mark.png"
                 alt="KissanMandi"
-                width={34}
-                height={34}
-                className="w-8 h-8 object-contain"
+                width={32}
+                height={32}
+                className="w-8 h-8 object-contain transition-transform duration-300 group-hover:scale-105"
                 priority
               />
-              <div className="flex items-center gap-2">
-                <span className="font-heading font-extrabold text-[17px] text-km-ink tracking-tight">
-                  KISSAN <span className="text-[#C48C2B]">MANDI</span>
-                </span>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200/70">
-                  {dashboardRoleBadge}
-                </span>
-              </div>
+              <span className="font-heading font-black text-[17px] text-km-ink tracking-tight">
+                KISSAN <span className="text-km-green-700">MANDI</span>
+              </span>
             </Link>
 
-            {/* Dashboard Workspace Sub-Tabs */}
-            {dashboardTabs.length > 0 && (
-              <nav
-                aria-label="Dashboard views"
-                className="hidden md:flex items-center gap-1 pl-3 border-l rtl:border-l-0 rtl:border-r border-neutral-200"
-              >
-                {dashboardTabs.map((tab) => {
-                  const isActive = tab.exact
-                    ? pathname === tab.href
-                    : pathname?.startsWith(tab.href);
-                  const Icon = tab.icon;
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-km-green-100 text-km-green-800">
+              <RoleIcon className="w-3.5 h-3.5" />
+              <span>{roleLabel}</span>
+            </span>
 
-                  return (
-                    <Link
-                      key={tab.href}
-                      href={tab.href}
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                        isActive
-                          ? 'bg-neutral-900 text-white shadow-sm'
-                          : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{tab.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            )}
+            <nav
+              aria-label="Workspace navigation"
+              className="hidden lg:flex items-center gap-1 pl-3 border-l border-km-green-200/70"
+            >
+              {publicNavLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium text-km-ink-muted hover:text-km-ink hover:bg-km-cream-100 transition-colors"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
           </div>
 
-          {/* Right Action Cluster */}
-          <div className="flex items-center gap-3">
-            {/* Google Translate Integration */}
+          <div className="flex items-center gap-2.5">
             <GoogleTranslate />
 
             {user && (
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-neutral-50 border border-neutral-200/80 text-xs font-medium text-neutral-700">
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-km-cream-100 border border-km-cream-300/80 text-xs font-medium text-km-ink">
                 <UserIcon className="w-3.5 h-3.5 text-km-green-700" />
                 <span className="truncate max-w-[130px]">{user.name}</span>
               </div>
@@ -171,9 +108,9 @@ export default function Navbar() {
               onClick={logout}
               aria-label={t('logout')}
               title={t('logout')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-km-green-200 bg-white hover:bg-km-cream-100 text-xs font-semibold text-km-ink transition-colors"
             >
-              <LogOut className="w-3.5 h-3.5 text-neutral-500" />
+              <LogOut className="w-3.5 h-3.5 text-km-green-700" />
               <span className="hidden sm:inline">{t('logout')}</span>
             </button>
           </div>
@@ -182,73 +119,29 @@ export default function Navbar() {
     );
   }
 
-  const navLinks = [
-    { href: '/', label: isUrdu ? 'ہوم' : 'Home' },
-    { href: '/marketplace', label: isUrdu ? 'مارکیٹ پلیس' : 'Marketplace' },
-    { href: '/how-it-works', label: isUrdu ? 'طریقہ کار' : 'How It Works' },
-    { href: '/about', label: isUrdu ? 'ہمارے بارے میں' : 'About' },
-    { href: '/contact', label: isUrdu ? 'رابطہ' : 'Contact' },
-  ];
-
   const getPortalHref = () => {
-    if (!user) return '/login';
+    if (!user) return '/marketplace#auth';
     if (user.role === 'farmer') return '/farmer';
-    if (user.role === 'buyer') return '/buyer';
-    if (user.role === 'admin') return '/admin';
-    return '/';
+    return '/buyer';
   };
 
   const getPortalLabel = () => {
-    if (!user) return '';
-    if (user.role === 'farmer') return isUrdu ? 'کسان پورٹل' : 'Farmer Dashboard';
-    if (user.role === 'buyer') return isUrdu ? 'خریدار پورٹل' : 'Buyer Dashboard';
-    return isUrdu ? 'ایڈمن پورٹل' : 'Admin Console';
+    if (!user) return 'Marketplace Access';
+    if (user.role === 'farmer') return 'Farmer Studio';
+    return 'Buyer Portal';
   };
 
   return (
     <header className="sticky top-0 z-50 w-full">
-      {/* Top Duffel-style Trust Strip */}
-      <div className="bg-[#0F2618] text-white/90 border-b border-[#1A3D27] hidden sm:block">
-        <div className="km-container h-8 flex items-center justify-between text-xs font-medium">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-emerald-100/90">
-              {isUrdu
-                ? 'زیرو کمیشن براہِ راست زرعی تجارت — پاکستان بھر کے کسانوں اور خریداروں کے لیے'
-                : 'Direct Agri-Trade with 0% Middleman Fees — Pakistan’s Verified Bidding Exchange'}
-            </span>
-          </div>
-          <div className="flex items-center gap-4 text-emerald-200/80">
-            <a
-              href="tel:0800547726"
-              className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
-            >
-              <Phone className="w-3 h-3 text-emerald-400" />
-              <span className="tabular-nums font-semibold tracking-wide">0800-KISSAN</span>
-            </a>
-            <span className="text-emerald-800" aria-hidden="true">
-              |
-            </span>
-            <Link
-              href="/contact"
-              className="hover:text-white transition-colors"
-            >
-              {isUrdu ? 'سپورٹ ڈیسک' : 'Support Desk'}
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Glassmorphic Duffel-Style Navbar */}
       <div
         className={`transition-all duration-300 ${
           isScrolled
-            ? 'bg-white/95 backdrop-blur-xl shadow-km-sm border-b border-neutral-200/90'
-            : 'bg-white/85 backdrop-blur-md border-b border-black/[0.06]'
+            ? 'bg-white/95 backdrop-blur-xl shadow-km-sm border-b border-km-green-200/70'
+            : 'bg-km-cream-100/85 backdrop-blur-md border-b border-km-cream-300/60'
         }`}
       >
-        <div className="km-container h-[68px] flex items-center justify-between gap-4">
-          {/* Brand Identity */}
+        <div className="km-container h-[72px] flex items-center justify-between gap-4">
+          {/* Brand Logo */}
           <Link
             href="/"
             className="flex items-center gap-2.5 flex-shrink-0 group"
@@ -256,20 +149,20 @@ export default function Navbar() {
           >
             <Image
               src="/logo.png"
-              alt="KissanMandi — Farmers Marketplace"
-              width={190}
-              height={38}
-              className="h-8 sm:h-9 w-auto object-contain group-hover:opacity-90 transition-opacity"
+              alt="KissanMandi — Direct Agricultural Marketplace"
+              width={185}
+              height={36}
+              className="h-8 sm:h-9 w-auto object-contain transition-opacity duration-300 group-hover:opacity-85"
               priority
             />
           </Link>
 
-          {/* Desktop Navigation Links (Duffel Smooth Pill Hover) */}
+          {/* Desktop Navigation — Strictly 3 Public Pages */}
           <nav
             aria-label="Primary navigation"
-            className="hidden xl:flex items-center gap-1"
+            className="hidden md:flex items-center gap-1.5 bg-white/80 px-2 py-1.5 rounded-full border border-km-green-200/70 shadow-km-sm"
           >
-            {navLinks.map((link) => {
+            {publicNavLinks.map((link) => {
               const isActive =
                 link.href === '/'
                   ? pathname === '/'
@@ -279,10 +172,10 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-3.5 py-1.5 rounded-full text-[14px] font-medium transition-all duration-200 ${
+                  className={`px-5 py-2 rounded-full text-[14px] font-medium transition-all duration-300 ${
                     isActive
-                      ? 'bg-neutral-100 text-neutral-950 font-semibold'
-                      : 'text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100/70'
+                      ? 'bg-km-ink text-white shadow-km-sm'
+                      : 'text-km-ink-muted hover:text-km-ink hover:bg-km-cream-100'
                   }`}
                 >
                   {link.label}
@@ -292,20 +185,14 @@ export default function Navbar() {
           </nav>
 
           {/* Right Action Cluster */}
-          <div className="flex items-center gap-3">
-            {/* Google Translate Integration */}
+          <div className="flex items-center gap-2.5">
             <GoogleTranslate />
 
-            <span
-              className="hidden sm:block h-4 w-px bg-neutral-200"
-              aria-hidden="true"
-            />
-
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2">
                 <Link
                   href={getPortalHref()}
-                  className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold shadow-sm transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-km-green-700 hover:bg-km-green-800 text-white text-xs font-semibold shadow-km-sm transition-all duration-300 active:scale-[0.98]"
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" />
                   <span>{getPortalLabel()}</span>
@@ -315,30 +202,22 @@ export default function Navbar() {
                   onClick={logout}
                   aria-label={t('logout')}
                   title={t('logout')}
-                  className="p-2 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 transition-colors"
+                  className="p-2 rounded-full border border-km-green-200 bg-white hover:bg-km-cream-100 text-km-ink-muted hover:text-km-ink transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <div className="hidden sm:flex items-center gap-2">
-                <Link
-                  href="/login"
-                  className="px-3.5 py-2 rounded-full text-xs font-medium text-neutral-700 hover:text-neutral-950 hover:bg-neutral-100/70 transition-colors"
-                >
-                  {t('login')}
-                </Link>
-                <Link
-                  href="/register"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-km-ink hover:bg-km-green-800 text-white text-xs font-semibold shadow-sm hover:shadow transition-all active:scale-[0.98]"
-                >
-                  <span>{isUrdu ? 'شروع کریں' : 'Get Started'}</span>
-                  <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-                </Link>
-              </div>
+              <Link
+                href="/marketplace#auth"
+                className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-km-ink hover:bg-km-green-800 text-white text-xs font-semibold tracking-wide shadow-km-sm hover:shadow-km-md transition-all duration-300 active:scale-[0.98]"
+              >
+                <span>Enter Marketplace</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+              </Link>
             )}
 
-            {/* Mobile & Tablet Menu Button */}
+            {/* Mobile Menu Button */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -348,7 +227,7 @@ export default function Navbar() {
                   : 'Open navigation menu'
               }
               aria-expanded={mobileMenuOpen}
-              className="xl:hidden p-2 rounded-full border border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-50 transition-colors"
+              className="md:hidden p-2 rounded-full border border-km-green-200 bg-white text-km-ink hover:bg-km-cream-100 transition-colors"
             >
               {mobileMenuOpen ? (
                 <X className="w-5 h-5" />
@@ -360,15 +239,12 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile / Tablet Slide-Down Drawer (Duffel-Style) */}
+      {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-white/95 backdrop-blur-xl border-b border-neutral-200 shadow-xl transition-all">
+        <div className="md:hidden bg-white/95 backdrop-blur-xl border-b border-km-green-200 shadow-km-lg animate-fade-up">
           <div className="km-container py-5 space-y-4">
-            <nav
-              aria-label="Mobile navigation"
-              className="grid grid-cols-1 sm:grid-cols-2 gap-1.5"
-            >
-              {navLinks.map((link) => {
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-1.5">
+              {publicNavLinks.map((link) => {
                 const isActive =
                   link.href === '/'
                     ? pathname === '/'
@@ -379,10 +255,10 @@ export default function Navbar() {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`px-4 py-2.5 rounded-full text-sm font-medium transition-colors ${
+                    className={`px-4 py-3 rounded-2xl text-sm font-semibold transition-colors ${
                       isActive
-                        ? 'bg-neutral-900 text-white font-semibold'
-                        : 'text-neutral-700 hover:bg-neutral-100'
+                        ? 'bg-km-ink text-white'
+                        : 'text-km-ink-muted hover:bg-km-cream-100 hover:text-km-ink'
                     }`}
                   >
                     {link.label}
@@ -391,13 +267,13 @@ export default function Navbar() {
               })}
             </nav>
 
-            <div className="pt-4 border-t border-neutral-200/80 flex flex-col gap-2.5">
+            <div className="pt-3 border-t border-km-green-100">
               {user ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
                   <Link
                     href={getPortalHref()}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-neutral-900 text-white text-sm font-semibold shadow-sm"
+                    className="inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-km-green-700 text-white text-sm font-semibold"
                   >
                     <LayoutDashboard className="w-4 h-4" />
                     <span>{getPortalLabel()}</span>
@@ -408,29 +284,21 @@ export default function Navbar() {
                       setMobileMenuOpen(false);
                       logout();
                     }}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full border border-neutral-200 bg-white text-neutral-800 text-sm font-semibold"
+                    className="inline-flex items-center justify-center gap-2 py-2.5 rounded-full border border-km-green-200 bg-white text-km-ink text-sm font-semibold"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>{t('logout')}</span>
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-2.5 text-center rounded-full border border-neutral-200 bg-white text-neutral-800 text-sm font-medium"
-                  >
-                    {t('login')}
-                  </Link>
-                  <Link
-                    href="/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-2.5 text-center rounded-full bg-neutral-900 text-white text-sm font-semibold shadow-sm"
-                  >
-                    {isUrdu ? 'شروع کریں' : 'Get Started'}
-                  </Link>
-                </div>
+                <Link
+                  href="/marketplace#auth"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full bg-km-ink text-white text-sm font-semibold"
+                >
+                  <span>Login / Sign Up on Marketplace</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               )}
             </div>
           </div>

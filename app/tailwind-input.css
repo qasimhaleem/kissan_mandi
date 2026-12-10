@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 :root {
+  /* Google Roboto Typography Tokens */
+  --font-roboto: 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-roboto-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+
   /* Core Palette Tokens */
   --km-green-soft: #EAF6ED;
   --km-green-primary: #8FD19E;
@@ -17,10 +21,10 @@
   --km-border: #DCE6DE;
 
   /* Fluid Type Scale Tokens */
-  --km-text-hero: clamp(2.5rem, 4.4vw + 1rem, 4.25rem);
-  --km-text-h2: clamp(1.75rem, 2.4vw + 0.75rem, 2.75rem);
-  --km-text-h3: clamp(1.25rem, 0.9vw + 0.95rem, 1.5rem);
-  --km-text-body: clamp(1rem, 0.25vw + 0.92rem, 1.125rem);
+  --km-text-hero: clamp(2.75rem, 5vw + 1rem, 5rem);
+  --km-text-h2: clamp(1.85rem, 2.8vw + 0.75rem, 3rem);
+  --km-text-h3: clamp(1.2rem, 0.9vw + 0.9rem, 1.5rem);
+  --km-text-body: clamp(0.975rem, 0.25vw + 0.92rem, 1.125rem);
   --km-text-caption: 0.875rem;
   --km-text-button: 0.96875rem;
 
@@ -44,6 +48,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-family: var(--font-roboto), 'Roboto', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -57,7 +62,7 @@
   body {
     background-color: var(--km-cream);
     color: var(--km-ink);
-    font-family: var(--font-gt-america), var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-roboto), 'Roboto', system-ui, sans-serif;
     font-size: var(--km-text-body);
     line-height: 1.65;
     margin: 0;
@@ -68,25 +73,37 @@
   h1,
   h2,
   h3,
+  h4,
+  h5,
+  h6,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-roboto), 'Roboto', system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
   h4 {
-    font-family: var(--font-gt-america), var(--font-heading), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     color: var(--km-ink);
     letter-spacing: -0.025em;
   }
 
   h1 {
-    font-weight: 800;
-    line-height: 1.12;
+    font-weight: 900;
+    line-height: 1.06;
   }
 
   h2 {
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.15;
   }
 
   h3 {
-    font-weight: 600;
-    line-height: 1.3;
+    font-weight: 700;
+    line-height: 1.28;
   }
 
   a:focus-visible,
@@ -123,13 +140,23 @@ body {
   box-shadow: none !important;
 }
 
-/* Smart Page Navigation Animation */
+/* Editorial Smooth Page & Scroll Transitions */
 @keyframes pageEnter {
   0% {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px);
   }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
+@keyframes fadeUpSlow {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -137,15 +164,33 @@ body {
 }
 
 .animate-page-enter {
-  animation: pageEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: pageEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
+}
+
+.animate-editorial-up {
+  animation: fadeUpSlow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-delay-100 {
+  animation-delay: 100ms;
+}
+
+.animate-delay-200 {
+  animation-delay: 200ms;
+}
+
+.animate-delay-300 {
+  animation-delay: 300ms;
 }
 
 /* Respect User Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
-
   .animate-fade-up,
-  .animate-page-enter {
+  .animate-page-enter,
+  .animate-editorial-up,
+  .animate-scale-in {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -158,45 +203,35 @@ body {
   }
 
   .km-card {
-    @apply bg-white rounded-2xl border border-km-green-200/70 shadow-km-sm transition-all duration-200;
+    @apply bg-white rounded-2xl border border-km-green-200/70 shadow-km-sm transition-all duration-300;
   }
 
   .km-card-hover {
-    @apply hover:shadow-km-md hover:border-km-green-300 hover:-translate-y-0.5;
+    @apply hover:shadow-km-lg hover:border-km-green-400 hover:-translate-y-1;
   }
 
   .km-input {
-    @apply w-full px-4 py-3 rounded-xl border border-km-green-200 bg-white text-km-ink placeholder:text-km-ink-subtle text-[15px] font-normal leading-normal transition-colors focus:outline-none focus:border-km-green-600 focus:ring-2 focus:ring-km-green-300/40;
+    @apply w-full px-4 py-3 rounded-xl border border-km-green-200 bg-white text-km-ink placeholder:text-km-ink-subtle text-[15px] font-normal leading-normal transition-all duration-200 focus:outline-none focus:border-km-green-600 focus:ring-2 focus:ring-km-green-300/40;
   }
 
   .km-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-km-green-700 hover:bg-km-green-800 text-white font-semibold text-[15px] sm:text-base tracking-[0.01em] shadow-km-sm transition-all duration-200 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-km-green-700 hover:bg-km-green-800 text-white font-medium text-[15px] tracking-[0.01em] shadow-km-sm hover:shadow-km-md transition-all duration-300 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .km-btn-light {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-km-green-300 hover:bg-km-green-400 text-km-ink font-semibold text-[15px] sm:text-base tracking-[0.01em] shadow-km-sm transition-all duration-200 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-km-green-300 hover:bg-km-green-400 text-km-ink font-medium text-[15px] tracking-[0.01em] shadow-km-sm hover:shadow-km-md transition-all duration-300 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .km-btn-outline {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-km-green-50 border border-km-green-600/30 hover:border-km-green-600 text-km-green-800 font-semibold text-[15px] sm:text-base tracking-[0.01em] transition-all duration-200 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-km-green-50 border border-km-green-600/30 hover:border-km-green-600 text-km-green-800 font-medium text-[15px] tracking-[0.01em] transition-all duration-300 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .km-badge {
-    @apply inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-km-green-100 text-km-green-800 text-[13px] font-semibold tracking-wide;
+    @apply inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-km-green-100 text-km-green-800 text-[12px] font-bold tracking-wide uppercase;
   }
 
-  /* Eye-Catching Typography Primitives */
   .km-eyebrow {
-    @apply inline-flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.14em] text-km-green-700;
-  }
-
-  .km-highlight {
-    color: var(--km-green-dark);
-    background-image: linear-gradient(transparent 66%, rgba(143, 209, 158, 0.55) 66%);
-    padding: 0 0.14em;
-    border-radius: 0.2em;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    @apply inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.16em] text-km-green-700;
   }
 
   .km-stat {
@@ -204,7 +239,7 @@ body {
   }
 
   .km-price {
-    @apply font-heading tabular-nums font-extrabold tracking-tight text-km-green-800;
+    @apply font-heading tabular-nums font-bold tracking-tight text-km-green-800;
   }
 
   .km-measure {

@@ -1,5 +1,6 @@
 const express = require('express');
 const { Product, PRODUCT_CATEGORIES } = require('../models/Product');
+const ProductBid = require('../models/ProductBid');
 const User = require('../models/User');
 const { protect, restrictTo } = require('../middleware/auth');
 const upload = require('../middleware/upload');
@@ -239,6 +240,232 @@ router.post('/products/:id/inquiry', async (req, res, next) => {
 });
 
 // ==========================================
+// 1.5 PRODUCT BIDDING SYSTEM (BUYER <-> FARMER)
+// ==========================================
+
+/**
+ * @route   GET /api/products/bids/mine
+ * @desc    Get all bids placed by the logged-in buyer
+ * @access  Protected (Buyer only)
+ */
+router.get('/bids/mine', protect, restrictTo('buyer'), async (req, res, next) => {
+  try {
+    const bids = await ProductBid.find({ buyer: req.user._id })
+      .populate('product', 'title slug category price unit quantity minOrder images status location highestBid')
+      .populate('farmer', 'name phone district farmerProfile')
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      count: bids.length,
+      data: bids,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * @route   GET /api/products/bids/received
+ * @desc    Get all bids received across all products owned by the logged-in farmer
+ * @access  Protected (Farmer only)
+ */
+router.get('/bids/received', protect, restrictTo('farmer'), async (req, res, next) => {
+  try {
+    const { status, productId } = req.query;
+    const query = { farmer: req.user._id };
+    if (status && status !== 'all') {
+      query.status = status;
+    }
+    if (productId && productId !== 'all') {
+      query.product = productId;
+    }
+
+    const bids = await ProductBid.find(query)
+      .populate('product', 'title slug category price unit quantity minOrder images status location')
+      .populate('buyer', 'name phone district email buyerProfile')
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      count: bids.length,
+      data: bids,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * @route   PATCH /api/products/bids/:bidId/respond
+ * @desc    Farmer accepts or rejects a buyer bid
+ * @access  Protected (Farmer only)
+ */
+router.patch('/bids/:bidId/respond', protect, restrictTo('farmer'), async (req, res, next) => {
+  try {
+    const { action, farmerNote, markSoldOut } = req.body;
+    if (!['accepted', 'rejected'].includes(action)) {
+      return next(new AppError('Action must be either accepted or rejected.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const bid = await ProductBid.findById(req.params.bidId)
+      .populate('product')
+      .populate('buyer', 'name phone district email buyerProfile');
+
+    if (!bid) {
+      return next(new AppError('Bid not found.', 404, 'NOT_FOUND'));
+    }
+
+    if (bid.farmer.toString() !== req.user._id.toString()) {
+      return next(new AppError('Unauthorized to respond to this bid.', 403, 'FORBIDDEN'));
+    }
+
+    bid.status = action;
+    if (farmerNote !== undefined) bid.farmerNote = String(farmerNote).trim();
+    bid.respondedAt = new Date();
+    await bid.save();
+
+    if (action === 'accepted' && markSoldOut && bid.product) {
+      await Product.findByIdAndUpdate(bid.product._id, { status: 'sold_out' });
+    }
+
+    const io = req.app.get('io');
+    if (io && bid.product) {
+      io.to(bid.product._id.toString()).emit('productBidUpdated', {
+        bidId: bid._id,
+        status: action,
+        productId: bid.product._id,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: action === 'accepted' ? 'Bid accepted! Buyer contact is ready below.' : 'Bid declined.',
+      data: bid,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * @route   PATCH /api/products/bids/:bidId/withdraw
+ * @desc    Buyer withdraws a pending bid
+ * @access  Protected (Buyer only)
+ */
+router.patch('/bids/:bidId/withdraw', protect, restrictTo('buyer'), async (req, res, next) => {
+  try {
+    const bid = await ProductBid.findOne({ _id: req.params.bidId, buyer: req.user._id });
+    if (!bid) {
+      return next(new AppError('Bid not found.', 404, 'NOT_FOUND'));
+    }
+    if (bid.status !== 'pending') {
+      return next(new AppError('Only pending bids can be withdrawn.', 400, 'INVALID_STATE'));
+    }
+
+    bid.status = 'withdrawn';
+    await bid.save();
+
+    res.json({
+      success: true,
+      message: 'Bid withdrawn.',
+      data: bid,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * @route   POST /api/products/:id/bids
+ * @desc    Place a direct bid on a farmer's product (Buyer only)
+ * @access  Protected (Buyer only)
+ */
+router.post('/:id/bids', protect, restrictTo('buyer'), async (req, res, next) => {
+  try {
+    const { bidPricePerUnit, quantity, notes } = req.body;
+    const priceNum = Number(bidPricePerUnit);
+    const qtyNum = Number(quantity);
+
+    if (!priceNum || priceNum <= 0) {
+      return next(new AppError('Please enter a valid bid price in PKR.', 400, 'VALIDATION_ERROR'));
+    }
+    if (!qtyNum || qtyNum <= 0) {
+      return next(new AppError('Please enter a valid quantity.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const product = await Product.findById(req.params.id).populate('farmer', 'name phone district');
+    if (!product) {
+      return next(new AppError('Product not found.', 404, 'NOT_FOUND'));
+    }
+    if (product.status !== 'active') {
+      return next(new AppError('This product is no longer open for bidding.', 400, 'PRODUCT_INACTIVE'));
+    }
+    if (product.farmer._id.toString() === req.user._id.toString()) {
+      return next(new AppError('You cannot bid on your own listing.', 400, 'SELF_BID'));
+    }
+    if (qtyNum < product.minOrder) {
+      return next(
+        new AppError(`Minimum order is ${product.minOrder} ${product.unit}.`, 400, 'BELOW_MIN_ORDER')
+      );
+    }
+    if (qtyNum > product.quantity) {
+      return next(
+        new AppError(
+          `Requested quantity exceeds available stock (${product.quantity} ${product.unit}).`,
+          400,
+          'EXCEEDS_STOCK'
+        )
+      );
+    }
+
+    const bid = await ProductBid.create({
+      product: product._id,
+      farmer: product.farmer._id,
+      buyer: req.user._id,
+      buyerName: req.user.name,
+      buyerPhone: req.user.phone,
+      buyerDistrict: req.user.district,
+      bidPricePerUnit: priceNum,
+      quantity: qtyNum,
+      totalAmount: priceNum * qtyNum,
+      notes: notes ? String(notes).trim() : '',
+      status: 'pending',
+    });
+
+    product.bidsCount = (product.bidsCount || 0) + 1;
+    product.inquiriesCount = (product.inquiriesCount || 0) + 1;
+    if (priceNum > (product.highestBid || 0)) {
+      product.highestBid = priceNum;
+    }
+    await product.save();
+
+    const populatedBid = await ProductBid.findById(bid._id)
+      .populate('product', 'title slug category price unit quantity images location')
+      .populate('farmer', 'name phone district')
+      .populate('buyer', 'name phone district buyerProfile');
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(product._id.toString()).emit('newProductBid', {
+        productId: product._id,
+        highestBid: product.highestBid,
+        bidsCount: product.bidsCount,
+        bid: populatedBid,
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'Bid submitted directly to the farmer.',
+      data: populatedBid,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ==========================================
 // 2. FARMER PORTAL & PRODUCT MANAGEMENT CRUD
 // ==========================================
 
@@ -249,7 +476,10 @@ router.post('/products/:id/inquiry', async (req, res, next) => {
  */
 router.get('/mine/analytics', protect, restrictTo('farmer'), async (req, res, next) => {
   try {
-    const products = await Product.find({ farmer: req.user._id });
+    const [products, bids] = await Promise.all([
+      Product.find({ farmer: req.user._id }),
+      ProductBid.find({ farmer: req.user._id }),
+    ]);
 
     const totalProducts = products.length;
     const activeProducts = products.filter((p) => p.status === 'active').length;
@@ -268,6 +498,10 @@ router.get('/mine/analytics', protect, restrictTo('farmer'), async (req, res, ne
       totalInquiries += p.inquiriesCount || 0;
     });
 
+    const totalBidsReceived = bids.length;
+    const pendingBidsCount = bids.filter((b) => b.status === 'pending').length;
+    const acceptedBidsCount = bids.filter((b) => b.status === 'accepted').length;
+
     res.json({
       success: true,
       data: {
@@ -279,6 +513,9 @@ router.get('/mine/analytics', protect, restrictTo('farmer'), async (req, res, ne
         totalEstimatedValue,
         totalViews,
         totalInquiries,
+        totalBidsReceived,
+        pendingBidsCount,
+        acceptedBidsCount,
       },
     });
   } catch (err) {

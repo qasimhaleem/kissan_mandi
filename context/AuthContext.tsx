@@ -78,10 +78,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         router.push('/farmer');
       } else if (userData.role === 'buyer') {
         router.push('/buyer');
-      } else if (userData.role === 'admin') {
-        router.push('/admin');
       } else {
-        router.push('/');
+        router.push('/marketplace');
       }
 
       return { success: true };
@@ -159,7 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('km_token');
     localStorage.removeItem('km_refresh_token');
     localStorage.removeItem('km_user');
-    router.push('/login');
+    router.push('/marketplace');
   };
 
   const updateUser = (updatedUser: Partial<User>) => {
